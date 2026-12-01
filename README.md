@@ -155,6 +155,48 @@ Overrides values of install4j compiler variables, keyed by variable name.
 install4jCompilerVariables := Map("appName" -> name.value)
 ```
 
+You only set `install4jCompilerVariables`, the plugin takes care of passing the variables to the compiler.
+In the background, each time `install4j` runs, the plugin writes the variables to a UTF-8 file,
+one `NAME=VALUE` per line, and passes that file to the compiler with the `--var-file` option.
+For example, with:
+
+```sbt
+install4jCompilerVariables := Map(
+  "appName"   -> "My App",
+  "copyright" -> "Copyright 2026 Foo, Inc.",
+  "city"      -> "Kraków"
+)
+```
+
+the plugin writes the file `install4j-variables.txt`:
+
+```
+appName=My App
+copyright=Copyright 2026 Foo, Inc.
+city=Kraków
+```
+
+and runs the compiler with:
+
+```
+install4jc --var-file=UTF-8:/path/to/install4j-variables.txt installer/installer.install4j
+```
+
+Using a file, instead of the compiler's `-D NAME=VALUE[,NAME=VALUE]` option, allows values containing commas
+and non-ASCII characters.
+
+Notes:
+
+* Names and values are trimmed.
+* Values cannot contain line breaks. Names cannot be empty, contain `=` or line breaks, or start with `#`.
+  The `install4j` task fails with an error message if they do.
+* The file is created in the sbt `streams` directory of the `install4j` task, under `target`.
+  Its exact location is printed in the [debug log](#debugging).
+* You do not need your own `--var-file` to pass `install4jCompilerVariables`. If you already have a variables
+  file, you can pass it too, with `install4jExtraOptions := Seq("--var-file=my-vars.txt")`.
+  The compiler reads both files. If a variable is defined in both, the value from your file is used,
+  since `install4jExtraOptions` come after the plugin's `--var-file` on the command line.
+
 ### `install4jVerbose`
 
 Enables verbose output of the compiler (`--verbose`).

@@ -243,12 +243,48 @@ object SBTInstall4J extends sbt.AutoPlugin {
     logger.debug(prefix + "extraArgs        : " + extraArgs.size)
     extraArgs.foreach { v => logger.debug(prefix + s"  extraArgs: $v") }
 
+    // Compiler variables are passed in a file, `-D` cannot pass values containing commas
+    val variablesFile =
+      if (compilerVariables.isEmpty) None
+      else {
+        val file = taskStreams.cacheDirectory / "install4j-variables.txt"
+        IO.write(file, variablesFileContent(compilerVariables), IO.utf8)
+        logger.debug(prefix + "variables file   : " + file.getAbsolutePath)
+        Some(file)
+      }
+
     val commandLine =
-      buildCommandLine(compiler, project, verbose, release, compilerVariables, extraOptions, extraArgs)
+      buildCommandLine(compiler, project, verbose, release, variablesFile, extraOptions, extraArgs)
 
     logger.debug(prefix + "executing command: " + commandLine.mkString(" "))
     val exitCode = Process(commandLine).!(ProcessLogger(line => logger.info(line), line => logger.warn(line)))
     if (exitCode != 0) throw new IOException(s"install4j compiler failed with exit code $exitCode")
+  }
+
+  /**
+   * Content of a file with compiler variables, passed to `install4jc` with `--var-file`.
+   *
+   * The format is one `NAME=VALUE` per line, without escaping; lines starting with `#` are comments.
+   * Unlike `-D`, values can contain commas. Names and values are trimmed.
+   *
+   * @throws IllegalArgumentException if a name or a value cannot be represented in the file.
+   */
+  private[install4j] def variablesFileContent(compilerVariables: Map[String, String]): String = {
+    def hasLineBreak(s: String) = s.exists(c => c == '\n' || c == '\r')
+    compilerVariables.map { case (k, v) =>
+      val name  = k.trim
+      val value = v.trim
+      require(
+        name.nonEmpty && !name.contains('=') && !name.startsWith("#") && !hasLineBreak(name),
+        prefix + s"Invalid compiler variable name: '$k'. " +
+          "Name cannot be empty, contain '=' or line breaks, or start with '#'."
+      )
+      require(
+        !hasLineBreak(value),
+        prefix + s"Value of compiler variable '$name' cannot contain line breaks."
+      )
+      name + "=" + value + "\n"
+    }.mkString
   }
 
   /** Assemble the `install4jc` command line. Each element is passed as a separate argument, no shell is involved. */
@@ -257,7 +293,7 @@ object SBTInstall4J extends sbt.AutoPlugin {
     project: File,
     verbose: Boolean,
     release: String,
-    compilerVariables: Map[String, String],
+    variablesFile: Option[File],
     extraOptions: Seq[String],
     extraArgs: Seq[String]
   ): Seq[String] = {
@@ -271,14 +307,8 @@ object SBTInstall4J extends sbt.AutoPlugin {
     // Release
     if (release.trim.nonEmpty) commandLine += "--release=" + release.trim
 
-    // Compiler variables
-    if (compilerVariables.nonEmpty) {
-      commandLine += "-D"
-      // No quoting: the argument is passed to the process as is, quotes would become part of names/values
-      commandLine += compilerVariables.map {
-        case (k, v) => k.trim + "=" + v.trim
-      }.mkString(",")
-    }
+    // Compiler variables, the file is written in UTF-8
+    variablesFile.foreach(f => commandLine += "--var-file=UTF-8:" + f.getAbsolutePath)
 
     commandLine += project.getPath
 

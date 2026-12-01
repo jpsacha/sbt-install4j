@@ -36,6 +36,9 @@ $ exec chmod +x fake-install4jc
 > install4j
 $ exists install4jc-calls.txt
 
+# Compiler variables, including values with commas, are passed in a variables file
+> checkVarFile
+
 # Task is not cached, compiler runs again when inputs did not change
 $ delete install4jc-calls.txt
 > install4j
