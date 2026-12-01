@@ -22,3 +22,14 @@ jobs:
     - uses: sbt/setup-sbt@v1
     - name: Run tests
       run: sbt +test +scripted
+    # The plugin is compiled against the oldest supported sbt 2.0.x, check that it also works with the latest sbt 2
+    - name: Find latest sbt 2 version
+      id: sbt2
+      run: |
+        version=$(curl -sSf https://repo1.maven.org/maven2/org/scala-sbt/sbt/maven-metadata.xml \
+          | grep -o '<version>2\.[0-9]*\.[0-9]*</version>' | sed 's/<[^>]*>//g' | sort -V | tail -1)
+        test -n "$version"
+        echo "Latest sbt 2: $version"
+        echo "version=$version" >> "$GITHUB_OUTPUT"
+    - name: Run scripted tests with latest sbt 2
+      run: sbt "++3.x" 'set scriptedSbt := "${{ steps.sbt2.outputs.version }}"' scripted
