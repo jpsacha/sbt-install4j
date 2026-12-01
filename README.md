@@ -119,7 +119,7 @@ install4jcFile := file("C:/Program Files/install4j13/bin/install4jc.exe")
 
 Directory where dependent jars are copied. A relative path is resolved against the project base directory.
 The default depends on the sbt and Scala versions, for instance,
-`target/scala-2.13/lib` in sbt 1, or `target/out/jvm/scala-3.3.8/my-project/lib` in sbt 2.
+`target/scala-2.13/lib` in sbt 1, or `target/out/jvm/scala-3.3.9/my-project/lib` in sbt 2.
 A fixed location is easier to reference from the install4j project:
 
 ```sbt

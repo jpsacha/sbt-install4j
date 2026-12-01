@@ -3,7 +3,7 @@
 
 name         := "simple"
 version      := "0.1"
-scalaVersion := "2.12.17"
+scalaVersion := "2.12.21"
 exportJars   := true
 
 enablePlugins(SBTInstall4J)

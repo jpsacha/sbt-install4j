@@ -22,11 +22,12 @@ scalaVersion       := scala212
 // Also used by scripted tests.
 // sbt 1: minimum supported version. sbt 1.9+ is needed to resolve plugins published in Maven-compatible layout,
 // which is the only layout published to the Central Portal.
-// sbt 2: requires JDK 17+.
+// sbt 2: minimum supported version, requires JDK 17+. Stay on 2.0.x for now: a plugin compiled with a newer sbt 2.x
+// (and its newer Scala 3) cannot be loaded by older sbt 2.x versions.
 pluginCrossBuild / sbtVersion := {
   scalaBinaryVersion.value match {
     case "2.12" => "1.9.9"
-    case _      => "2.0.10"
+    case _      => "2.0.12"
   }
 }
 
